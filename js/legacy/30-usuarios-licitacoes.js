@@ -318,11 +318,14 @@ function _licItemContratado(i){ return !!i.contrato_id; }
 function _licProcessoContratado(processo,todosItens,naLic){
   // Cadastros de contratos existentes podem ter somente o cabeçalho do processo.
   // Havendo itens, preservar os saldos ainda não contratados na licitação.
+  // Item DESERTO/FRACASSADO conta como resolvido, igual ao contratado: o processo
+  // sai de "em andamento" quando não resta nenhum item pendente.
   if(!todosItens.length) return Number(processo.n_contratos||0)>0;
-  return naLic.length>0&&naLic.every(_licItemContratado);
+  return naLic.length>0&&naLic.every(_licItemResolvido);
 }
 function _licItemOcorrencia(i){ return i?_licOcorrenciasByItem[String(i.id)]||null:null; }
 function _licItemEncerrado(i){ return !!_licItemOcorrencia(i); }
+function _licItemResolvido(i){ return _licItemContratado(i)||_licItemEncerrado(i); }
 function _licProcessoTemEmendaVinculada(processoId,itens=[]){
   if((itens||[]).some(i=>i?.emenda_id||i?.emenda_item_id)) return true;
   return _ataPlanejamentosLicitacao.some(v=>String(v.processo_id)===String(processoId)&&(v.emenda_id||v.emenda_item_id));
@@ -408,10 +411,10 @@ function renderLicitacoes(){
     const mostrarOcultos=!!_cpShowHiddenByProcess[p.id];
     // Aquisições mostram o andamento real; contratação continua sendo um filtro,
     // não um substituto para o estágio de recebimento/entrega.
-    const roll=itensComOcorrencia.length&&!itensEditaveis.length
-      ? {nome:[...new Set(itensComOcorrencia.map(i=>_licItemOcorrencia(i).tipo))].join(' / '),orgao:null,auto:false,ocorrencia:true}
-      : x.fullyContratado&&!items.some(i=>i._situacaoFluxo)
+    const roll=x.fullyContratado&&x.totContratado>0&&!items.some(i=>i._situacaoFluxo)
       ? {nome:'CONTRATADO',orgao:null,auto:false,contratado:true}
+      : itensComOcorrencia.length&&!itensEditaveis.length
+      ? {nome:[...new Set(itensComOcorrencia.map(i=>_licItemOcorrencia(i).tipo))].join(' / '),orgao:null,auto:false,ocorrencia:true}
       : ((items.length||itensServico.length)?_cpRollup(items.length?items:itensServico):{nome:'sem itens',orgao:null,auto:false});
     const aberto=!!_cpExpanded[p.id];
     const tipoServicoInfo=(p.natureza==='SERVIÇO'&&p.tipo_servico)?` · ${_sanEsc(p.tipo_servico)}`:'';
@@ -526,7 +529,7 @@ function renderLicitacoes(){
   }).join('');
   box.innerHTML=html||'<div style="padding:1rem;text-align:center;color:var(--text3)">Nenhuma licitação em andamento</div>';
   const cnt=document.getElementById('lic-count');
-  if(cnt) cnt.textContent=mostrados+' em andamento'+(_ocultos?` · ${_ocultos} já contratada${_ocultos!==1?'s':''} oculta${_ocultos!==1?'s':''}`:'');
+  if(cnt) cnt.textContent=mostrados+' em andamento'+(_ocultos?` · ${_ocultos} já concluída${_ocultos!==1?'s':''} (contratada${_ocultos!==1?'s':''} ou encerrada${_ocultos!==1?'s':''}) oculta${_ocultos!==1?'s':''}`:'');
 }
 function _licExcelData(valor){ return valor?new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(valor))?valor+'T12:00:00':valor).toLocaleDateString('pt-BR'):''; }
 function _licExcelAjustarColunas(ws,colunas,linhas){

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Licitação concluída com itens desertos/fracassados
+
+- Itens encerrados como DESERTO ou FRACASSADO passam a contar como resolvidos, igual aos contratados: a licitação sai de Licitações em andamento quando não resta nenhum item pendente.
+- Processos com itens contratados mostram a etiqueta CONTRATADO mesmo com itens encerrados; processos só com itens encerrados mantêm DESERTO / FRACASSADO.
+- O filtro passa a se chamar incluir já concluídas e o contador mostra as licitações concluídas (contratadas ou encerradas) ocultas. Itens, contratos e ocorrências não são alterados.
+
 ## 2026-11-27 — Cabeçalho curto no celular
 
 - No celular o topo mostra o brasão e o título "Gestão de Emendas", numa faixa só. Tema, abertura de chamados e Entrar ficam em botões de ícone. O título completo continua no computador.
