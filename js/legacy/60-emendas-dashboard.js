@@ -999,7 +999,6 @@ function renderEmPorEmenda(){
     const items=grupos[chave];
     const total=items.length;
     const entregues=items.filter(i=>/ENTREGUE/i.test(i.status_cat||'')).length;
-    const pct=total?Math.round(entregues/total*100):0;
     const r0=items[0]||semItens[chave]||{};
     const em=r0.emenda||'—';
     const aberto=!!_emExpand[chave];
@@ -1018,10 +1017,6 @@ function renderEmPorEmenda(){
           <div style="font-size:11px;color:var(--text3);margin-top:2px">${total} ${total===1?'item':'itens'} · ${entregues} entregue${entregues!==1?'s':''}</div>
         </div>
         ${_isAdmin()?`<button type="button" onclick="event.stopPropagation();abrirEditarEmenda('${r0.emenda_id}')" title="Editar emenda" aria-label="Editar emenda ${_sanEsc(em)}" style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);cursor:pointer;font-size:13px">✏️</button>`:''}
-        <div class="em-acc-progress" style="width:170px;flex-shrink:0">
-          <div style="height:9px;background:var(--border);border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--green)"></div></div>
-          <div style="font-size:11px;color:var(--text3);text-align:right;margin-top:3px">${pct}% entregue</div>
-        </div>
       </div>`;
     if(!total){
       h+=`<div style="padding:12px 14px;border-top:1px solid var(--border);color:var(--text3);font-size:12px">Nenhum item cadastrado.${podeEditar('dashboard')?` <button type="button" onclick="emAdicionarItem(decodeURIComponent('${encodeURIComponent(r0.emenda_id)}'))" style="margin-left:10px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--blue);cursor:pointer">Adicionar item</button>`:''}</div>`;

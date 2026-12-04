@@ -179,12 +179,6 @@
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
-  .em-acc-progress {
-    flex: 1 0 100%;
-    width: auto !important;
-    padding-left: 22px;
-    box-sizing: border-box;
-  }
   #em-view-planilha button { min-height: 36px; }
 
   .metric-value, .metric-label, .metric-sub { overflow-wrap: anywhere; }
