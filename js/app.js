@@ -3,6 +3,9 @@ import { createUnidadesCadastro } from "./modules/cadastros/unidades.js?v=202609
 import { createRequisicaoWorkspace } from "./modules/execucao/requisicao.workspace.js?v=20261001-1";
 import * as contratosModule from "./modules/contratos/contratos.service.js?v=20261126-1";
 import { createFinanceiroWorkspace } from "./modules/contratos/financeiro.workspace.js?v=20261119-historico-1";
+import { gerarRelatorioEmendaDocx } from "./modules/emendas/relatorio-emenda-docx.js?v=20261208-4";
+
+window.gerarRelatorioEmendaDocx = gerarRelatorioEmendaDocx;
 
 export const appArchitecture = {
   mode: "static-vanilla",

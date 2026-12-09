@@ -983,6 +983,63 @@ function emAdicionarItem(emendaId){
   seletor._ss?.render?.();
   autoPreencherEmenda();
 }
+// Relatório de andamento da emenda (Word editável sobre o timbrado da SES).
+// Usa todas as linhas da emenda, independentemente dos filtros da tela.
+async function emGerarRelatorioWord(chave,btn){
+  if(typeof window.gerarRelatorioEmendaDocx!=='function'){ toast('O gerador de relatório ainda está carregando. Tente novamente.','warn'); return; }
+  const ref=(filtered||[]).find(r=>(r.emenda||'—')===chave)||_emSemItensFiltradas().find(e=>'sem-itens:'+e.emenda_id===chave);
+  if(!ref){ toast('Emenda não encontrada.','error'); return; }
+  const emendaId=ref.emenda_id;
+  const cad=(cachedEmendas||[]).find(e=>String(e.id)===String(emendaId))||{};
+  const linhas=allRows.filter(r=>String(r.emenda_id)===String(emendaId));
+  const dado=(a,b)=>String(a||b||'').trim();
+  const itens=linhas.slice().sort((a,b)=>String(a.item||'').localeCompare(String(b.item||''),'pt-BR',{numeric:true})||String(a.unidade||'').localeCompare(String(b.unidade||''),'pt-BR')).map(i=>{
+    const recurso=Number(i.valor_recurso)>0?Number(i.valor_recurso):(Number(i.vl_total_cadastrado)||0);
+    return {
+      item:(i._ehComplemento?(i._complementoCancelado?'[Complemento cancelado] ':'[Complemento financeiro] '):'')+(i.item||'—'),
+      unidade:i.unidade||'—',
+      qtde:i._ehComplemento?'—':String(i.qtde??'—'),
+      recurso:recurso>0?fmtFull(recurso):'—',
+      situacao:i._complementoCancelado?'Complemento cancelado':_emStatusLabel(i),
+      empenho:i.empenho||'—',
+      patrimonio:i.patrimonio||'—',
+      processo:i.cpl||'—'
+    };
+  });
+  const contagem={};
+  linhas.filter(i=>!i._ehComplemento).forEach(i=>{
+    const nome=_emStatusLabel(i)||'Sem status';
+    contagem[nome]=(contagem[nome]||0)+1;
+  });
+  const resumo=Object.entries(contagem).sort((a,b)=>b[1]-a[1]).map(([situacao,n])=>({situacao,itens:n}));
+  const hoje=new Date();
+  const dados={
+    tipo:dado(ref.tipo,cad.tipo),
+    numero:dado(ref.emenda,cad.emenda),
+    ano:dado(ref.ano,cad.ano),
+    parlamentar:dado(ref.parlamentar,cad.parlamentar),
+    objeto:dado(ref.objeto,cad.objeto),
+    seiEmenda:dado(ref.sei_emenda,cad.sei_emenda),
+    valorCedido:fmtFull(ref.valor_cedido||cad.valor_cedido||0),
+    dataExtenso:hoje.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}),
+    itens,resumo,
+    totalItens:linhas.filter(i=>!i._ehComplemento).length
+  };
+  if(btn) btn.disabled=true;
+  try{
+    const blob=await window.gerarRelatorioEmendaDocx(dados);
+    const nome=`Relatorio_Emenda_${dados.numero}-${dados.ano||'s-ano'}${dados.tipo?'_'+dados.tipo:''}.docx`.replace(/[^\w.\-]+/g,'_');
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    toast('Relatório gerado: '+nome,'success');
+  }catch(e){
+    console.error('Relatório da emenda:',e);
+    toast('Não foi possível gerar o relatório: '+(e.message||e),'error');
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
 function renderEmPorEmenda(){
   const box=document.getElementById('em-view-por-emenda'); if(!box) return;
   const grupos={};
@@ -1016,6 +1073,7 @@ function renderEmPorEmenda(){
           <div style="font-size:11px;color:var(--text3);margin-top:3px">${_sanEsc(r0.parlamentar||'—')} · ${fmtFull(r0.valor_cedido||0)}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px">${total} ${total===1?'item':'itens'} · ${entregues} entregue${entregues!==1?'s':''}</div>
         </div>
+        <button type="button" class="btn-icon em-relatorio-btn" onclick="event.stopPropagation();emGerarRelatorioWord(decodeURIComponent('${emEnc}'),this)" title="Gerar relatório de andamento em Word" aria-label="Gerar relatório em Word da emenda ${_sanEsc(em)}" style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);cursor:pointer"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></button>
         ${_isAdmin()?`<button type="button" onclick="event.stopPropagation();abrirEditarEmenda('${r0.emenda_id}')" title="Editar emenda" aria-label="Editar emenda ${_sanEsc(em)}" style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);cursor:pointer;font-size:13px">✏️</button>`:''}
       </div>`;
     if(!total){

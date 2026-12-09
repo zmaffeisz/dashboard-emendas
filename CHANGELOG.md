@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Relatório de andamento da emenda em Word
+
+- Cada emenda na aba Emendas (visão por emenda) ganhou o botão de relatório: gera um .docx editável sobre o papel timbrado da SES (`assets/templates/timbrado-ses.docx`) com o resumo da situação e o detalhamento por item (unidade, quantidade, recurso da emenda, situação e processo SEI). A assinatura (Patrick Santos Maffei) vem fixa no texto e pode ser editada no Word.
+- Sem biblioteca externa: `js/modules/emendas/relatorio-emenda-docx.js` lê o modelo, mantém cabeçalho/rodapé e troca só o corpo do documento. Os itens da emenda saem completos, independentemente dos filtros da tela.
+- Removida a barra de "% entregue" da lista de Emendas.
+
 ## 2026-12-03 — Licitação concluída com itens desertos/fracassados
 
 - Itens encerrados como DESERTO ou FRACASSADO passam a contar como resolvidos, igual aos contratados: a licitação sai de Licitações em andamento quando não resta nenhum item pendente.
