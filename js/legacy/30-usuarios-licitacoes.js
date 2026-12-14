@@ -297,9 +297,18 @@ async function loadLicitacoes(){
       [...filtroCategoria.options].forEach(o=>o.selected=atuais.includes(o.value));
       if(typeof enhanceMultiSelect==='function') enhanceMultiSelect(filtroCategoria,{placeholder:'Pesquisar categorias...'});
     }
+    const filtroEsfera=document.getElementById('lic-f-esfera');
+    if(filtroEsfera&&!filtroEsfera.dataset.enhanced&&typeof enhanceMultiSelect==='function'){
+      filtroEsfera.dataset.enhanced='1';
+      enhanceMultiSelect(filtroEsfera,{placeholder:'Todas as esferas'});
+    }
     const {carregarSituacoesAquisicoes}=await import('../modules/licitacoes/licitacoes-fluxo.js');
     _cpItens=await carregarSituacoesAquisicoes(sb,itens||[],_licitacoesCache,_flowStatusFromFlow);
     _ataPlanejamentosLicitacao=planejamentos.data||[];
+    try{
+      const {data:emTipos}=await sb.from('emendas').select('id,tipo');
+      _licEmendaTipoById={}; (emTipos||[]).forEach(e=>{ _licEmendaTipoById[String(e.id)]=String(e.tipo||'').toUpperCase(); });
+    }catch(_){ _licEmendaTipoById={}; }
     _licOcorrenciasByItem={};
     if(ocorrencias.error) throw ocorrencias.error;
     (ocorrencias.data||[]).forEach(o=>{ _licOcorrenciasByItem[String(o.item_id)]=o; });
@@ -326,6 +335,16 @@ function _licProcessoContratado(processo,todosItens,naLic){
 function _licItemOcorrencia(i){ return i?_licOcorrenciasByItem[String(i.id)]||null:null; }
 function _licItemEncerrado(i){ return !!_licItemOcorrencia(i); }
 function _licItemResolvido(i){ return _licItemContratado(i)||_licItemEncerrado(i); }
+let _licEmendaTipoById={};
+function _licEsferasSelecionadas(){
+  return [...(document.getElementById('lic-f-esfera')?.selectedOptions||[])].map(o=>o.value).filter(Boolean);
+}
+function _licProcessoTemEsfera(processoId,itens,esferas){
+  if(!esferas||!esferas.length) return true;
+  const ok=id=>id&&esferas.includes(_licEmendaTipoById[String(id)]);
+  if((itens||[]).some(i=>ok(i?.emenda_id))) return true;
+  return _ataPlanejamentosLicitacao.some(v=>String(v.processo_id)===String(processoId)&&ok(v.emenda_id));
+}
 function _licProcessoTemEmendaVinculada(processoId,itens=[]){
   if((itens||[]).some(i=>i?.emenda_id||i?.emenda_item_id)) return true;
   return _ataPlanejamentosLicitacao.some(v=>String(v.processo_id)===String(processoId)&&(v.emenda_id||v.emenda_item_id));
@@ -348,6 +367,7 @@ function _licProcessosVisiveis(){
     if(x.gone||(x.fullyContratado&&!incluirContratados)) return false;
     const p=x.p;
     if(somenteComEmenda&&!_licProcessoTemEmendaVinculada(p.id,x.todosItens)) return false;
+    if(!_licProcessoTemEsfera(p.id,x.todosItens,_licEsferasSelecionadas())) return false;
     if(fTipo&&(p.tipo||'')!==fTipo) return false;
     if(fCategorias.length&&!((!p.categoria_id&&fCategorias.includes('__sem__'))||fCategorias.includes(String(p.categoria_id||'')))) return false;
     if(!_licCorrespondeSecretaria(x.naLic.length?x.naLic:x.itensServico,fOrgaos)) return false;
@@ -381,6 +401,7 @@ function renderLicitacoes(){
     if(x.fullyContratado && !incluirContratados) return false; // 100% virou contrato → some por padrão
     const p=x.p;
     if(somenteComEmenda&&!_licProcessoTemEmendaVinculada(p.id,x.todosItens)) return false;
+    if(!_licProcessoTemEsfera(p.id,x.todosItens,_licEsferasSelecionadas())) return false;
     if(fTipo && (p.tipo||'')!==fTipo) return false;
     if(fCategorias.length&&!((!p.categoria_id&&fCategorias.includes('__sem__'))||fCategorias.includes(String(p.categoria_id||'')))) return false;
     if(!_licCorrespondeSecretaria(x.naLic.length?x.naLic:x.itensServico,fOrgaos)) return false;

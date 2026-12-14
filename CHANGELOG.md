@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — Filtro por esfera da emenda em Licitações em andamento
+
+- Novo filtro de seleção múltipla "Esfera da emenda" (Municipal, Estadual, Federal; marque uma ou mais) ao lado de "somente com emenda vinculada": mostra só as licitações com item ou planejamento ligado a emenda daquela esfera.
+
 ## 2026-12-08 — Relatório de andamento da emenda em Word
 
 - Cada emenda na aba Emendas (visão por emenda) ganhou o botão de relatório: gera um .docx editável sobre o papel timbrado da SES (`assets/templates/timbrado-ses.docx`) com o resumo da situação e o detalhamento por item (unidade, quantidade, recurso da emenda, situação e processo SEI). A assinatura (Patrick Santos Maffei) vem fixa no texto e pode ser editada no Word.
