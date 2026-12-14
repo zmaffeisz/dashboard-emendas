@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — E-mail do chamado vai para a empresa vinculada
+
+- Corrigido: "Enviar por e-mail" em Chamados novos escolhia o contrato pelo CPL e, quando duas empresas dividem o mesmo CPL (ex.: 327/2024, M2E e V C DE JESUS), pegava a primeira. Agora o contrato vinculado ao chamado (`contrato_id`) tem prioridade.
+
 ## 2026-12-14 — Filtro por esfera da emenda em Licitações em andamento
 
 - Novo filtro de seleção múltipla "Esfera da emenda" (Municipal, Estadual, Federal; marque uma ou mais) ao lado de "somente com emenda vinculada": mostra só as licitações com item ou planejamento ligado a emenda daquela esfera.

@@ -744,7 +744,10 @@ async function enviarEmailChamadoNovo(id){
   }
   let emailEmpresa="";
   if(contratoId||cpl){
-    const local=(contratosRows||[]).find(c=>(contratoId&&String(c.id)===String(contratoId))||c.cpl===cpl||c.numero_contrato===cpl);
+    // contrato_id tem prioridade: contratos distintos podem compartilhar o mesmo CPL (ex.: 327/2024 = M2E e V C DE JESUS)
+    const local=contratoId
+      ?(contratosRows||[]).find(c=>String(c.id)===String(contratoId))
+      :(contratosRows||[]).find(c=>c.cpl===cpl||c.numero_contrato===cpl);
     emailEmpresa=local?.email_empresa||"";
     if(!emailEmpresa){
       let q=sb.from("contratos").select("email_empresa").limit(1);
