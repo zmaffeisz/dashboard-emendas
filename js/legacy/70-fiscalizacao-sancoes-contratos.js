@@ -31,16 +31,18 @@ async function loadFiscalizacao(){
   document.querySelectorAll('.fisc-edit-only').forEach(el=>el.style.display=podeEd?'':'none');
   document.getElementById("fisc-loading").style.display="block";
   document.getElementById("fisc-main").style.display="none";
-  const {data:controle,error}=await sb.from("chamados_controle")
+  const {data:controle,error}=await _lerTodasPaginas(()=>sb.from("chamados_controle")
     .select("*")
-    .not("cpl_contrato","is",null);
+    .not("cpl_contrato","is",null));
   if(error){document.getElementById("fisc-loading").innerHTML=`<div style="color:var(--red)">Erro: ${error.message}</div>`;return;}
   // Pega protocolos pra buscar dados do chamado original
   const protocolos=(controle||[]).map(c=>c.protocolo).filter(Boolean);
   let chamados=[];
-  if(protocolos.length){
-    const {data:ch}=await sb.from("chamados").select("protocolo,carimbo,unidade,equipamento,patrimonio,fabricante,problema,descricao,grau_urgencia,servico").in("protocolo",protocolos);
-    chamados=ch||[];
+  // Em lotes: evita o limite de 1000 linhas por consulta e URLs longas demais.
+  for(let i=0;i<protocolos.length;i+=200){
+    const {data:ch,error:chErr}=await sb.from("chamados").select("protocolo,carimbo,unidade,equipamento,patrimonio,fabricante,problema,descricao,grau_urgencia,servico").in("protocolo",protocolos.slice(i,i+200));
+    if(chErr){document.getElementById("fisc-loading").innerHTML=`<div style="color:var(--red)">Erro: ${chErr.message}</div>`;return;}
+    chamados.push(...(ch||[]));
   }
   const chamadoMap={};
   chamados.forEach(c=>chamadoMap[c.protocolo]=c);

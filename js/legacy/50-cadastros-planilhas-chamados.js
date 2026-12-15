@@ -597,19 +597,36 @@ let chamadosNovosCarregado = false;
 let _cnAtual = null;
 const CHAMADO_SEM_CONTRATO = "SEM CONTRATO";
 
+// O Supabase devolve no máximo 1000 linhas por consulta, sem avisar. Lê todas as páginas.
+// montarQuery deve devolver uma consulta nova a cada chamada e selecionar o id.
+async function _lerTodasPaginas(montarQuery){
+  const TAM=1000, porId=new Map();
+  for(let de=0;;de+=TAM){
+    const {data,error}=await montarQuery().order("id").range(de,de+TAM-1);
+    if(error) return {data:null,error};
+    (data||[]).forEach(r=>porId.set(r.id,r)); // evita repetir linha se entrar registro novo entre as páginas
+    if((data||[]).length<TAM) return {data:[...porId.values()],error:null};
+  }
+}
+
 async function loadChamadosNovos(){
   document.getElementById("cn-loading").style.display="block";
   document.getElementById("cn-main").style.display="none";
-  const {data,error}=await sb.from("chamados").select("*").order("created_at",{ascending:false});
+  const [chamadosRes,controleRes,anexosRes]=await Promise.all([
+    _lerTodasPaginas(()=>sb.from("chamados").select("*").order("created_at",{ascending:false})),
+    _lerTodasPaginas(()=>sb.from("chamados_controle").select("*")),
+    _lerTodasPaginas(()=>sb.from("chamados_anexos").select("*"))
+  ]);
+  const data=chamadosRes.data;
+  // Sem o controle, todo chamado apareceria como "Aguardando abertura": melhor mostrar o erro.
+  const error=chamadosRes.error||controleRes.error;
   if(error){document.getElementById("cn-loading").innerHTML=`<div style="color:var(--red)">Erro: ${error.message}</div>`;return;}
 
-  // Carregar controle separadamente
-  const {data:controleData}=await sb.from("chamados_controle").select("*");
   const controleMap={};
-  if(controleData) controleData.forEach(c=>controleMap[c.protocolo]=c);
+  controleRes.data.forEach(c=>controleMap[c.protocolo]=c);
 
-  // Carregar anexos de fotos
-  const {data:anexosData}=await sb.from("chamados_anexos").select("*");
+  // Anexos de fotos
+  const anexosData=anexosRes.data;
   const anexosMap={};
   if(anexosData) anexosData.forEach(a=>{
     if(!anexosMap[a.chamado_id]) anexosMap[a.chamado_id]=[];
@@ -932,7 +949,7 @@ async function carregarPlanilhaChamados(){
   document.getElementById("pl-loading").style.display="block";
   document.getElementById("pl-table-wrap").style.display="none";
   document.getElementById("btn-add-ac").style.display="none"; // ocultar botão add AC
-  const {data,error}=await sb.from("chamados").select("*").order("created_at",{ascending:false});
+  const {data,error}=await _lerTodasPaginas(()=>sb.from("chamados").select("*").order("created_at",{ascending:false}));
   if(error){document.getElementById("pl-loading").innerHTML=`<div style="color:var(--red)">Erro: ${error.message}</div>`;return;}
   _plChamadosData=data;
   _plChamadosFiltrado=_plApplyFilters("chamados");

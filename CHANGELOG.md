@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Chamados além do limite de 1000 linhas
+
+- Corrigido: ao passar de 1000 chamados, a tela de Chamados novos parava o total em 1000 e mostrava como "Aguardando abertura" chamados já abertos, porque o Supabase devolve no máximo 1000 linhas por consulta. Chamados, controles, fotos, a planilha de chamados e a Fiscalização agora leem todas as páginas. Nenhum status foi perdido no banco.
+- Se a leitura dos controles falhar, a tela mostra o erro em vez de exibir tudo como "Aguardando abertura".
+
 ## 2026-12-14 — E-mail do chamado vai para a empresa vinculada
 
 - Corrigido: "Enviar por e-mail" em Chamados novos escolhia o contrato pelo CPL e, quando duas empresas dividem o mesmo CPL (ex.: 327/2024, M2E e V C DE JESUS), pegava a primeira. Agora o contrato vinculado ao chamado (`contrato_id`) tem prioridade.
