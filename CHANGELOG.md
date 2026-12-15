@@ -4,6 +4,7 @@
 
 - Corrigido: ao passar de 1000 chamados, a tela de Chamados novos parava o total em 1000 e mostrava como "Aguardando abertura" chamados já abertos, porque o Supabase devolve no máximo 1000 linhas por consulta. Chamados, controles, fotos, a planilha de chamados e a Fiscalização agora leem todas as páginas. Nenhum status foi perdido no banco.
 - Se a leitura dos controles falhar, a tela mostra o erro em vez de exibir tudo como "Aguardando abertura".
+- Corrigido: a janela "Atualizar" do chamado selecionava o contrato pelo CPL e podia trocar a empresa quando o CPL se repete (327/2024). Agora seleciona pelo contrato gravado e não herda a escolha do chamado aberto antes.
 
 ## 2026-12-14 — E-mail do chamado vai para a empresa vinculada
 

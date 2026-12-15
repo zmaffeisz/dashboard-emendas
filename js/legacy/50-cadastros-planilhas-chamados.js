@@ -794,23 +794,30 @@ async function _ensureContratosModal(){
     .ilike("secao","SUEQ%")
     .order("cpl");
   _contratosParaModal=(data||[]);
-  const sel=document.getElementById("mcn-cpl");
-  const busca=document.getElementById("mcn-cpl-busca");
-  if(busca) busca.value='';
-  if(sel){
-    sel.innerHTML='<option value="">Selecione o contrato...</option>'+
-      _contratosParaModal.map(c=>`<option value="${c.cpl}" data-id="${c.id}" data-prestador="${(c.prestador||'').replace(/"/g,'&quot;')}">${c.cpl} — ${c.objeto||''} — ${c.prestador||''}</option>`).join('');
+}
+
+// Monta a lista de contratos da janela e marca o selecionado pelo id do contrato:
+// o CPL pode se repetir entre empresas (ex.: 327/2024 = V C DE JESUS e M2E).
+function _mcnMontarContratos(lista,contratoId,cpl){
+  const sel=document.getElementById("mcn-cpl"); if(!sel) return;
+  sel.innerHTML='<option value="">Selecione o contrato...</option>'+
+    lista.map(c=>`<option value="${_sanEsc(c.cpl||'')}" data-id="${c.id}" data-prestador="${_sanEsc(c.prestador||'')}">${_sanEsc(c.cpl||'')} — ${_sanEsc(c.objeto||'')} — ${_sanEsc(c.prestador||'')}</option>`).join('');
+  const opcoes=[...sel.options];
+  let idx=0;
+  if(contratoId) idx=opcoes.findIndex(o=>o.dataset.id===String(contratoId));
+  else if(cpl){
+    // sem id gravado, só seleciona sozinho quando o CPL é de um único contrato
+    const iguais=opcoes.filter(o=>o.value===cpl);
+    if(iguais.length===1) idx=opcoes.indexOf(iguais[0]);
   }
+  sel.selectedIndex=Math.max(idx,0);
 }
 
 function _filtrarCplModal(){
   const q=(document.getElementById('mcn-cpl-busca').value||'').toLowerCase().trim();
   const sel=document.getElementById('mcn-cpl'); if(!sel) return;
   const list=_contratosParaModal.filter(c=>!q||[c.cpl,c.objeto,c.prestador].filter(Boolean).join(' ').toLowerCase().includes(q));
-  const cur=sel.value;
-  sel.innerHTML='<option value="">Selecione o contrato...</option>'+
-    list.map(c=>`<option value="${c.cpl}" data-id="${c.id}" data-prestador="${(c.prestador||'').replace(/"/g,'&quot;')}">${c.cpl} — ${c.objeto||''} — ${c.prestador||''}</option>`).join('');
-  if(cur) sel.value=cur; // restaura seleção se ainda na lista
+  _mcnMontarContratos(list,sel.options[sel.selectedIndex]?.dataset?.id); // mantém a seleção se ainda estiver na lista
 }
 
 function _mcnOnStatusChange(){
@@ -854,10 +861,10 @@ function abrirModalCN(id){
 
   document.getElementById("mcn-msg").className="fmsg";
   // Carrega contratos e define o selecionado
-  _ensureContratosModal().then(()=>{
-    const sel=document.getElementById("mcn-cpl");
-    if(sel && ctrl.cpl_contrato) sel.value=ctrl.cpl_contrato;
-  });
+  const montar=()=>_mcnMontarContratos(_contratosParaModal,ctrl.contrato_id,ctrl.cpl_contrato);
+  document.getElementById("mcn-cpl-busca").value="";
+  montar(); // remonta já, para não herdar a escolha do chamado anterior
+  if(!_contratosParaModal.length) _ensureContratosModal().then(()=>{ if(_cnAtual===id) montar(); });
   document.getElementById("modal-cn").classList.add("active");
 }
 
